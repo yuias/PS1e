@@ -511,6 +511,12 @@ impl PsxSystem {
         if pc != 0xa0 && pc != 0xb0 {
             return;
         }
+        // An interrupt taken here returns to the entry, which would record
+        // the call a second time. Asked before the step rather than reported
+        // by it, to keep the check off the per-instruction path.
+        if self.cpu.sample_interrupt(&self.bus) {
+            return;
+        }
         let call = self.cpu.regs[9]; // $t1 selects the kernel function
         if pc == 0xb0 {
             let (a0, a1) = (self.cpu.regs[4], self.cpu.regs[5]);
@@ -685,6 +691,41 @@ mod tests {
             prev = stat;
         }
         assert!((165..=180).contains(&raises), "raises = {raises}");
+    }
+
+    #[test]
+    fn putchar_interrupted_at_its_entry_is_recorded_once() {
+        let handler: [u32; 6] = [
+            0x3c1a_1f80, // lui   $k0, 0x1f80
+            0xaf40_1070, // sw    $zero, 0x1070($k0) ack every I_STAT bit
+            0x401a_7000, // mfc0  $k0, EPC
+            0x0000_0000, // nop
+            0x0340_0008, // jr    $k0
+            0x4200_0010, // rfe   (delay slot)
+        ];
+        let mut sys = PsxSystem::new(vec![0; bus::BIOS_SIZE]).unwrap();
+        for (i, word) in handler.iter().enumerate() {
+            for (j, byte) in word.to_le_bytes().into_iter().enumerate() {
+                sys.poke8(0x8000_0080 + (i * 4 + j) as u32, byte);
+            }
+        }
+        sys.cpu.set_pc(0x8000_00a0);
+        sys.cpu.regs[9] = 0x3c; // $t1: putchar
+        sys.cpu.regs[4] = 'A' as u32; // $a0
+        sys.cpu.cop0.sr = 1 << 10 | 1; // hardware line unmasked, IEc
+        sys.bus.irq.mask = 1;
+        sys.bus.irq.raise(0);
+
+        sys.step();
+        assert_eq!(sys.cpu.pc, 0x8000_0080);
+        assert_eq!(sys.tty_output(), "");
+
+        // The handler, then the entry instruction it returns to
+        for _ in 0..handler.len() + 1 {
+            sys.step();
+        }
+        assert_eq!(sys.cpu.pc, 0x8000_00a4);
+        assert_eq!(sys.tty_output(), "A");
     }
 
     #[test]

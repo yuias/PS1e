@@ -79,21 +79,29 @@ impl Cpu {
         self.is_branch = false;
     }
 
-    /// Execute one instruction.
-    pub fn step(&mut self, bus: &mut Bus) {
-        // Mirror the interrupt controller into CAUSE bit 10 (hardware line).
+    /// Mirror the interrupt controller into CAUSE bit 10 (hardware line) and
+    /// return whether the next [`Cpu::step`] takes an interrupt instead of
+    /// executing the instruction at `pc`.
+    #[inline]
+    pub fn sample_interrupt(&mut self, bus: &Bus) -> bool {
         if bus.irq.pending() {
             self.cop0.cause |= 1 << 10;
         } else {
             self.cop0.cause &= !(1 << 10);
         }
+        self.cop0.interrupt_pending()
+    }
+
+    /// Execute one instruction.
+    pub fn step(&mut self, bus: &mut Bus) {
+        let interrupted = self.sample_interrupt(bus);
 
         self.current_pc = self.pc;
         self.in_delay_slot = self.is_branch;
         self.is_branch = false;
 
         // Interrupts are sampled before instruction execution.
-        if self.cop0.interrupt_pending() {
+        if interrupted {
             self.exception(Exception::Interrupt);
             // The pending branch (if any) re-executes after RFE via EPC.
             return;
