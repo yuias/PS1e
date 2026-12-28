@@ -8,6 +8,19 @@ interface.
 A PlayStation BIOS image (512 KiB, e.g. SCPH-1000) is required and not
 included.
 
+## Download
+
+The [releases page](https://github.com/yuias/PS1e/releases) has a `.zip` for
+Windows (x86-64) and a `.dmg` for macOS 14.2 or later (Apple silicon), each
+holding `ps1e`, `psxctl` and this documentation.
+
+The macOS binaries are not notarized, so macOS refuses to open them at first.
+Copy them out of the disk image and clear the quarantine flag:
+
+```
+xattr -d com.apple.quarantine ps1e psxctl
+```
+
 ## Build
 
 Requires a recent stable Rust toolchain.
@@ -240,4 +253,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The release archives also contain third-party
+code, whose licenses are in their `THIRD-PARTY-NOTICES.txt`.
