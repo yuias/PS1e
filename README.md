@@ -35,9 +35,14 @@ as the window opens. The window shows the display, with a menu bar for run
 control and a status bar underneath. Emulation covers run/pause, step,
 hardware reset (a power cycle; the disc and memory card stay in, and the
 machine keeps running), save/load state and screenshots; View toggles
-fullscreen and the debug panels — CPU registers, the TTY console, the VRAM
-viewer and the GPU command log — all of which start hidden. Audio holds the
-master volume, and Help lists the current key bindings.
+fullscreen, the side pane, the TTY console and the VRAM viewer, and resizes
+the window to a display height; Help lists the current key bindings.
+
+The side pane has a tab each for Settings (scaler, master volume, keyboard
+bindings, GPU command log), Cheats, Memory (a viewer and a value scanner)
+and CPU registers. It is open on the first launch; its width and whether it
+is shown are remembered. The TTY console and the VRAM viewer always start
+hidden.
 
 "Insert disc..." swaps the disc the way the console does: the drive opens,
 the file picker comes up, and the drive closes on whatever was picked —
