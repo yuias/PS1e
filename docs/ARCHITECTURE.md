@@ -10,10 +10,10 @@ fast while modeling the real hardware as independent components.
 | Language / Graphics | Rust + wgpu |
 | GPU rasterization | Software rasterizer inside the core; wgpu only presents the VRAM framebuffer. A hardware (wgpu) renderer with upscaling may be added later behind the same GPU command interface. |
 | BIOS | Boot retail BIOS images from `assets/` (LLE). An original BIOS binary is developed in a **separate project**; this emulator treats it as just another 512 KiB ROM image and serves as its primary bring-up/verification tool (rich logging). No HLE hooks in the execution path. |
-| Debug UI | egui embedded in the native frontend (registers, VRAM viewer, TTY console, log filtering). |
+| Debug UI | egui embedded in the native frontend (registers, memory viewer and scanner, VRAM viewer, TTY console). |
 | Timing accuracy | Cycle-accuracy oriented: model memory wait states, DMA bus contention, load/branch delay slots, and per-instruction timing as faithfully as practical. Speed optimizations must not change observable timing. |
 | Debugger | `psx-debug`: remote debug stub speaking the gdb-remote serial protocol (the wire protocol LLDB uses), with **LLDB as the primary client**: the LLDB-specific extensions (`qHostInfo`, `qProcessInfo`, `qRegisterInfo`, `target.xml`) are implemented. Plain GDB works as a byproduct. Enabled with `--debug-port <port>` (GUI and headless); `--wait-debugger` holds execution at the reset vector until attach. Validated against LLDB 22.1.8 on Windows (attach, registers via `target.xml`, memory read/write, address breakpoints, instruction stepping); `disassemble` requires an LLVM build that includes the Mips target, which official Windows release binaries omit. |
-| Save states | Full-machine snapshots via serde + postcard (`PsxSystem::save_state`/`load_state`), versioned with a format header and BIOS fingerprint. The frontend-owned assets (`psx_core::Ambient`: BIOS, disc image, memory card, GPU log switch, TTY capture) are deliberately excluded and carried over on load and reset through one path — rolling back the card would corrupt real saves, and the TTY is a host-side log whose readers keep a monotonic cursor. Pending host audio (SPU output, decoded XA) and bring-up counters are excluded too. GUI: F5/F9 and toolbar buttons (slot file next to the memory card image); automation: `psxctl savestate/loadstate <path>`. |
+| Save states | Full-machine snapshots via serde + postcard (`PsxSystem::save_state`/`load_state`), versioned with a format header and BIOS fingerprint. The frontend-owned assets (`psx_core::Ambient`: BIOS, disc image, memory card, GPU log switch, TTY capture) are deliberately excluded and carried over on load and reset through one path — rolling back the card would corrupt real saves, and the TTY is a host-side log whose readers keep a monotonic cursor. Pending host audio (SPU output, decoded XA) and bring-up counters are excluded too. GUI: F5/F9 and the Emulation menu (slot file next to the memory card image); automation: `psxctl savestate/loadstate <path>`. |
 | Web (future) | `psx-core` is platform-independent and compiles to `wasm32`; a thin HTML5/JS frontend drives it. |
 
 ## Workspace layout
@@ -75,9 +75,10 @@ never alters execution — so it stays LLE-safe.
 ## Frontend (`psx-app`)
 
 eframe (egui) with the wgpu backend. The emulated VRAM/framebuffer is uploaded
-as a texture each frame. Debug panels: CPU registers, disassembly (future),
-VRAM viewer, TTY console, MMIO/log filter. A `--headless` mode runs the core
-without a window for CI and quick BIOS bring-up tests.
+as a texture each frame. Debug panels: CPU registers, memory viewer and
+scanner, VRAM viewer, TTY console, disassembly (future). Logs go to stdout,
+filtered at startup by `RUST_LOG`. A `--headless` mode runs the core without
+a window for CI and quick BIOS bring-up tests.
 
 `--headless --control-port <port>` switches to *lockstep control mode*,
 designed for scripted or LLM-driven game analysis: the emulator only advances

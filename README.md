@@ -8,6 +8,19 @@ interface.
 A PlayStation BIOS image (512 KiB, e.g. SCPH-1000) is required and not
 included.
 
+## Download
+
+The [releases page](https://github.com/yuias/PS1e/releases) has a `.zip` for
+Windows (x86-64) and a `.dmg` for macOS 14.2 or later (Apple silicon), each
+holding `ps1e`, `psxctl` and this documentation.
+
+The macOS binaries are not notarized, so macOS refuses to open them at first.
+Copy them out of the disk image and clear the quarantine flag:
+
+```
+xattr -d com.apple.quarantine ps1e psxctl
+```
+
 ## Build
 
 Requires a recent stable Rust toolchain.
@@ -35,9 +48,14 @@ as the window opens. The window shows the display, with a menu bar for run
 control and a status bar underneath. Emulation covers run/pause, step,
 hardware reset (a power cycle; the disc and memory card stay in, and the
 machine keeps running), save/load state and screenshots; View toggles
-fullscreen and the debug panels — CPU registers, the TTY console, the VRAM
-viewer and the GPU command log — all of which start hidden. Audio holds the
-master volume, and Help lists the current key bindings.
+fullscreen, the side pane, the TTY console and the VRAM viewer, and resizes
+the window to a display height; Help lists the current key bindings.
+
+The side pane has a tab each for Settings (scaler, master volume, keyboard
+bindings, GPU command log), Cheats, Memory (a viewer and a value scanner)
+and CPU registers. It is open on the first launch; its width and whether it
+is shown are remembered. The TTY console and the VRAM viewer always start
+hidden.
 
 "Insert disc..." swaps the disc the way the console does: the drive opens,
 the file picker comes up, and the drive closes on whatever was picked —
@@ -235,4 +253,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The release archives also contain third-party
+code, whose licenses are in their `THIRD-PARTY-NOTICES.txt`.

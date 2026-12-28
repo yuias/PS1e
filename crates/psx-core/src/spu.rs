@@ -293,10 +293,10 @@ impl Spu {
     }
 
     fn key_off(&mut self, mask: u32) {
-        for v in 0..24 {
-            if mask & (1 << v) != 0 && self.voices[v].phase != Phase::Off {
-                self.voices[v].phase = Phase::Release;
-                self.voices[v].env_wait = 0;
+        for (v, voice) in self.voices.iter_mut().enumerate() {
+            if mask & (1 << v) != 0 && voice.phase != Phase::Off {
+                voice.phase = Phase::Release;
+                voice.env_wait = 0;
             }
         }
     }
